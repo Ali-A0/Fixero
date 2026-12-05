@@ -1,5 +1,117 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-<h2>Dashboard</h2>
-<p>Welcome, {{ user.name }} ({{ user.user_type }})</p>
+
+<div class="card">
+  <h2>Dashboard — {{ role|capitalize }}</h2>
+  <p>Welcome, {{ session.get('name') }}.</p>
+</div>
+
+{% if role == 'client' %}
+  <div class="card">
+    <h3>Recommended workers</h3>
+    {% for w in recommended %}
+      <div class="card row">
+        <div class="col" style="display:flex;align-items:center;gap:12px">
+          <img class="profile-img" src="{{ url_for('static', filename='uploads/' ~ (w['profile_img'] if w['profile_img'] else 'default_profile.png')) }}" alt="profile">
+          <div>
+            <strong>{{ w['name'] }}</strong> — {{ w['experience'] }}<br>
+            Rating: {{ w['rating'] }} | Points: {{ w['points'] }}
+          </div>
+        </div>
+        <div class="col">
+          <form method="post" action="{{ url_for('job_requests') }}">
+            <input type="hidden" name="worker_id" value="{{ w['id'] }}">
+            <label for="description_{{ w['id'] }}">Job description</label>
+            <textarea id="description_{{ w['id'] }}" name="description" placeholder="Describe the issue..." required></textarea>
+            <label for="phone_{{ w['id'] }}">Contact phone</label>
+            <input id="phone_{{ w['id'] }}" name="contact_phone" type="text" placeholder="Your phone number" required>
+            <button class="btn" type="submit">Send job request</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h3>Your job requests</h3>
+    {% for job in jobs %}
+      <div class="card">
+        <strong>Worker: {{ job['worker_name'] }} ({{ job['experience'] }})</strong><br>
+        Phone: {{ job['contact_phone'] }}<br>
+        Description: {{ job['description'] }}<br>
+        Status: {{ job['status'] }} — Created: {{ job['created_at'] }}<br>
+        <div style="margin-top:8px">
+          {% if job['status'] not in ['accepted','completed','cancelled'] %}
+            <form method="post" action="{{ url_for('cancel_job', job_id=job['id']) }}" style="display:inline">
+              <button class="btn btn-ghost" type="submit">Cancel request</button>
+            </form>
+          {% endif %}
+          {% if job['status'] == 'completed' %}
+            <!-- If not yet rated, show rating form -->
+            {% set already_reviewed = ( (get_db().execute('SELECT COUNT(*) as c FROM reviews WHERE worker_id = ? AND client_id = ? AND created_at >= ?', (job['worker_id'], session.user_id, job['created_at'])).fetchone()['c']) > 0 ) if false else false %}
+            <!-- In templates we avoid DB access; show a link to job_requests page where rating can be applied -->
+            <span style="margin-left:8px">Completed — please go to Jobs to verify and rate.</span>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p>No requests yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h3>Leaderboard (Top workers by points)</h3>
+    {% for p in leaderboard %}
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <strong>{{ p['name'] }}</strong> — {{ p['experience'] }} <br>
+          Points: {{ p['points'] }} | Rating: {{ p['rating'] }}
+        </div>
+      </div>
+    {% else %}
+      <p>No workers yet.</p>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <!-- Worker view -->
+  <div class="card">
+    <h3>Received job requests</h3>
+    {% for job in jobs %}
+      <div class="card">
+        <strong>Client: {{ job['client_name'] }}</strong><br>
+        Phone: {{ job['contact_phone'] }}<br>
+        Description: {{ job['description'] }}<br>
+        Status: {{ job['status'] }} — Created: {{ job['created_at'] }}<br>
+        <div style="margin-top:8px">
+          {% if job['status'] == 'pending' %}
+            <form method="post" action="{{ url_for('update_job_status', job_id=job['id']) }}" style="display:inline">
+              <button class="btn" name="status" value="accepted" type="submit">Accept</button>
+            </form>
+            <form method="post" action="{{ url_for('update_job_status', job_id=job['id']) }}" style="display:inline; margin-left:8px">
+              <button class="btn btn-ghost" name="status" value="declined" type="submit">Decline</button>
+            </form>
+          {% elif job['status'] == 'accepted' %}
+            <form method="post" action="{{ url_for('update_job_status', job_id=job['id']) }}" style="display:inline">
+              <button class="btn" name="status" value="completed" type="submit">Mark as completed</button>
+            </form>
+          {% else %}
+            <span>{{ job['status'] | capitalize }}</span>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p>No job requests yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h3>Your stats</h3>
+    <p>Completed tasks: {{ stats.completed }}</p>
+    <p>Points: {{ stats.points }}</p>
+    <p>Rating: {{ stats.rating }}</p>
+  </div>
+{% endif %}
+
 {% endblock %}

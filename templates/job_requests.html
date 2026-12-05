@@ -1,17 +1,84 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% block title %}Job Requests{% endblock %}
 {% block content %}
-<h2>Job Requests</h2>
-{% for job in jobs %}
 <div class="card">
-<p>Status: {{ job.status }}</p>
-{% if user.user_type == "worker" %}
-<p>From client: {{ job.client_name }}</p>
-<a href="{{ url_for('update_job', job_id=job.id, action='accept') }}">Accept</a> | 
-<a href="{{ url_for('update_job', job_id=job.id, action='decline') }}">Decline</a>
-{% else %}
-<p>To worker: {{ job.worker_name }}</p>
-{% endif %}
-<p>Message: {{ job.message }}</p>
+  <h2>Job Requests</h2>
+
+  {% if role == 'client' %}
+    <h3>Create new request</h3>
+    <form method="post">
+      <label for="worker_id">Choose worker</label>
+      <select id="worker_id" name="worker_id" required>
+        <option value="">Select worker</option>
+        {% for w in workers %}
+          <option value="{{ w['id'] }}">{{ w['name'] }} — {{ w['experience'] }} — Rating: {{ w['rating'] }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="description">Description</label>
+      <textarea id="description" name="description" required></textarea>
+
+      <label for="contact_phone">Contact phone</label>
+      <input id="contact_phone" name="contact_phone" type="text" placeholder="+20..." required>
+
+      <div style="margin-top:8px"><button class="btn" type="submit">Send request</button></div>
+    </form>
+
+    <h3 style="margin-top:18px">Your sent requests</h3>
+    {% for job in jobs %}
+      <div class="card">
+        <strong>Worker: {{ job['worker_name'] }}</strong><br>
+        Phone: {{ job['contact_phone'] }}<br>
+        Description: {{ job['description'] }}<br>
+        Status: {{ job['status'] }} | Created: {{ job['created_at'] }}<br>
+        <div style="margin-top:8px">
+          {% if job['status'] not in ['accepted','completed','cancelled'] %}
+            <form method="post" action="{{ url_for('cancel_job', job_id=job['id']) }}" style="display:inline">
+              <button class="btn btn-ghost" type="submit">Cancel</button>
+            </form>
+          {% endif %}
+          {% if job['status'] == 'completed' %}
+            <!-- show link to client complete flow -->
+            <form method="post" action="{{ url_for('complete_and_rate', job_id=job['id']) }}" style="display:inline; margin-left:8px">
+              <label for="rating_{{ job['id'] }}" style="display:inline-block; margin-right:6px">Rate (0-5)</label>
+              <input id="rating_{{ job['id'] }}" name="rating" type="text" placeholder="0" style="width:60px;display:inline-block" required>
+              <button class="btn" type="submit">Complete & Rate</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p>No sent requests yet.</p>
+    {% endfor %}
+
+  {% else %}
+    <h3>Received requests</h3>
+    {% for job in jobs %}
+      <div class="card">
+        <strong>Client: {{ job['client_name'] }}</strong><br>
+        Phone: {{ job['contact_phone'] }}<br>
+        Description: {{ job['description'] }}<br>
+        Status: {{ job['status'] }} | Created: {{ job['created_at'] }}<br>
+        <div style="margin-top:8px">
+          {% if job['status'] == 'pending' %}
+            <form method="post" action="{{ url_for('update_job_status', job_id=job['id']) }}" style="display:inline">
+              <button class="btn" name="status" value="accepted" type="submit">Accept</button>
+            </form>
+            <form method="post" action="{{ url_for('update_job_status', job_id=job['id']) }}" style="display:inline;margin-left:8px">
+              <button class="btn btn-ghost" name="status" value="declined" type="submit">Decline</button>
+            </form>
+          {% elif job['status'] == 'accepted' %}
+            <form method="post" action="{{ url_for('update_job_status', job_id=job['id']) }}" style="display:inline">
+              <button class="btn" name="status" value="completed" type="submit">Mark as completed</button>
+            </form>
+          {% else %}
+            <span>{{ job['status'] | capitalize }}</span>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p>No received requests yet.</p>
+    {% endfor %}
+  {% endif %}
 </div>
-{% endfor %}
 {% endblock %}

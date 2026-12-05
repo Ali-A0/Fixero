@@ -1,26 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Fixero</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8" />
+  <title>Fixero - {% block title %}{% endblock %}</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-<nav>
-{% if session.user_id %}
-<a href="{{ url_for('dashboard') }}">Dashboard</a>
-<a href="{{ url_for('workers') }}">Workers</a>
-<a href="{{ url_for('profile') }}">Profile</a>
-<a href="{{ url_for('job_requests') }}">Job Requests</a>
-<a href="{{ url_for('logout') }}">Logout</a>
-{% else %}
-<a href="{{ url_for('login') }}">Login</a>
-<a href="{{ url_for('signup') }}">Sign Up</a>
-{% endif %}
-</nav>
-<div class="container">
-{% block content %}{% endblock %}
-</div>
+  <div class="navbar">
+    <div class="left">
+      <a href="{{ url_for('index') }}" class="{{ is_active('index') }}">Home</a>
+      <a href="{{ url_for('workers') }}" class="{{ is_active('workers') }}">Workers</a>
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('dashboard') }}" class="{{ is_active('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('job_requests') }}" class="{{ is_active('job_requests') }}">Jobs</a>
+      {% endif %}
+    </div>
+    <div class="right">
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('profile') }}" class="{{ is_active('profile') }}">Profile</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="{{ is_active('login') }}">Login</a>
+        <a href="{{ url_for('signup') }}" class="{{ is_active('signup') }}">Signup</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="flash {{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </div>
 </body>
 </html>

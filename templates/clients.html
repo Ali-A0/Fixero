@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Clients{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Clients</h2>
+  <table style="width:100%; border-collapse:collapse">
+    <thead>
+      <tr>
+        <th style="text-align:left; padding:8px">Name</th>
+        <th style="text-align:left; padding:8px">Email</th>
+        <th style="text-align:left; padding:8px">Location</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in clients %}
+        <tr>
+          <td style="padding:8px">{{ c['name'] }}</td>
+          <td style="padding:8px">{{ c['email'] }}</td>
+          <td style="padding:8px">{{ c['location'] }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

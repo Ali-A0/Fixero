@@ -1,5 +1,34 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
 {% block content %}
-<h1>Welcome to Fixero</h1>
-<p>The neon dark platform to hire workers easily.</p>
+<div class="card">
+  <h1>Welcome to Fixero</h1>
+  <p>Find trusted home service workers — electricians, plumbers, carpenters and more.</p>
+  <div style="margin-top:12px">
+    <a class="btn" href="{{ url_for('signup') }}">Get started</a>
+    <a class="btn btn-ghost" href="{{ url_for('workers') }}" style="margin-left:8px">Browse workers</a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col card">
+    <h3>Popular services</h3>
+    <ul>
+      <li>Electrician</li>
+      <li>Plumber</li>
+      <li>Carpenter</li>
+      <li>Welder</li>
+      <li>Home cleaning</li>
+    </ul>
+  </div>
+  <div class="col card">
+    <h3>How it works</h3>
+    <ol>
+      <li>Sign up as client or worker</li>
+      <li>Clients post job requests with phone</li>
+      <li>Workers accept and complete jobs</li>
+      <li>Clients rate workers (0–5)</li>
+    </ol>
+  </div>
+</div>
 {% endblock %}

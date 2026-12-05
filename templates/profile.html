@@ -1,16 +1,47 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% block title %}Profile{% endblock %}
 {% block content %}
-<h2>Your Profile</h2>
-<form method="POST" enctype="multipart/form-data">
-<input type="text" name="skills" placeholder="Skills" value="{{ user.skills }}">
-<textarea name="bio" placeholder="Bio">{{ user.bio }}</textarea>
-<input type="text" name="experience" placeholder="Experience" value="{{ user.experience }}">
-<input type="text" name="location" placeholder="Location" value="{{ user.location }}">
-<input type="file" name="photo">
-<button type="submit">Update Profile</button>
-</form>
+<div class="card">
+  <h2>Profile</h2>
+  <form method="post" enctype="multipart/form-data">
+    <label for="name">Full name</label>
+    <input id="name" name="name" value="{{ user['name'] }}" type="text" required>
 
-{% if user.photo %}
-<img src="{{ url_for('static', filename='uploads/' ~ user.photo) }}" class="worker-photo">
-{% endif %}
+    <label for="email">Email</label>
+    <input id="email" name="email" value="{{ user['email'] }}" type="email" required>
+
+    <label for="location">Location (Governorate)</label>
+    <select id="location" name="location" required>
+      <option value="">Select</option>
+      {% for l in locations %}
+        <option value="{{ l }}" {% if user['location'] == l %}selected{% endif %}>{{ l }}</option>
+      {% endfor %}
+    </select>
+
+    {% if worker %}
+      <label for="experience">Experience</label>
+      <select id="experience" name="experience">
+        {% for e in experiences %}
+          <option value="{{ e }}" {% if worker['experience'] == e %}selected{% endif %}>{{ e }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="bio">Bio</label>
+      <textarea id="bio" name="bio">{{ worker['bio'] }}</textarea>
+
+      <label for="profile_img">Profile image (optional)</label>
+      <input id="profile_img" name="profile_img" type="file">
+      <div style="margin-top:10px">
+        <img class="profile-img" src="{{ url_for('static', filename='uploads/' ~ (worker['profile_img'] if worker['profile_img'] else 'default_profile.png')) }}" alt="profile">
+      </div>
+
+      <p style="margin-top:10px">Completed tasks: <strong>{{ completed_count }}</strong></p>
+      <p>Points: <strong>{{ worker['points'] }}</strong> | Rating: <strong>{{ worker['rating'] }}</strong></p>
+    {% endif %}
+
+    <div style="margin-top:12px">
+      <button class="btn" type="submit">Update profile</button>
+    </div>
+  </form>
+</div>
 {% endblock %}

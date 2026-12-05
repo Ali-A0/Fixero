@@ -1,15 +1,52 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% block title %}Signup{% endblock %}
 {% block content %}
-<h2>Sign Up</h2>
-<form method="POST">
-<input type="text" name="name" placeholder="Full Name" required>
-<input type="email" name="email" placeholder="Email" required>
-<input type="password" name="password" placeholder="Password" required>
-<select name="type">
-<option value="client">Client</option>
-<option value="worker">Worker</option>
-</select>
-<button type="submit">Sign Up</button>
-<p>Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
-</form>
+<div class="card">
+  <h2>Signup</h2>
+  <form method="post">
+    <label for="name">Full name</label>
+    <input id="name" name="name" type="text" required>
+
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required>
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required>
+
+    <label for="role">Role</label>
+    <select id="role" name="role" onchange="toggleWorkerFields()" required>
+      <option value="client">Client</option>
+      <option value="worker">Worker</option>
+    </select>
+
+    <div id="workerFields" style="display:none">
+      <label for="experience">Experience (choose)</label>
+      <select id="experience" name="experience">
+        {% for e in experiences %}
+          <option value="{{ e }}">{{ e }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <label for="location">Location (Governorate)</label>
+    <select id="location" name="location" required>
+      <option value="">Select</option>
+      {% for l in locations %}
+        <option value="{{ l }}">{{ l }}</option>
+      {% endfor %}
+    </select>
+
+    <div style="margin-top:12px">
+      <button class="btn" type="submit">Signup</button>
+    </div>
+  </form>
+</div>
+
+<script>
+function toggleWorkerFields(){
+  var role = document.getElementById('role').value;
+  document.getElementById('workerFields').style.display = role === 'worker' ? 'block' : 'none';
+}
+window.addEventListener('load', toggleWorkerFields);
+</script>
 {% endblock %}
