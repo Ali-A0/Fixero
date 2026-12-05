@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Job Requests</h2>
+{% for job in jobs %}
+<div class="card">
+<p>Status: {{ job.status }}</p>
+{% if user.user_type == "worker" %}
+<p>From client: {{ job.client_name }}</p>
+<a href="{{ url_for('update_job', job_id=job.id, action='accept') }}">Accept</a> | 
+<a href="{{ url_for('update_job', job_id=job.id, action='decline') }}">Decline</a>
+{% else %}
+<p>To worker: {{ job.worker_name }}</p>
+{% endif %}
+<p>Message: {{ job.message }}</p>
+</div>
+{% endfor %}
+{% endblock %}

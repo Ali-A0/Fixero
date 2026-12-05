@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Workers</h2>
+<form method="get">
+<input type="text" name="skill" placeholder="Search skill">
+<button type="submit">Search</button>
+</form>
+
+{% for worker in workers %}
+<div class="card">
+<img src="{{ url_for('static', filename='uploads/' ~ worker.photo) }}" class="worker-photo">
+<h3>{{ worker.name }}</h3>
+<p>Skill: {{ worker.skills }}</p>
+<p>Bio: {{ worker.bio }}</p>
+<p>Location: {{ worker.location }}</p>
+<form action="{{ url_for('request_job', worker_id=worker.id) }}" method="POST">
+<input type="text" name="message" placeholder="Job message" required>
+<button type="submit">Request Job</button>
+</form>
+</div>
+{% endfor %}
+{% endblock %}

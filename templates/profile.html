@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Your Profile</h2>
+<form method="POST" enctype="multipart/form-data">
+<input type="text" name="skills" placeholder="Skills" value="{{ user.skills }}">
+<textarea name="bio" placeholder="Bio">{{ user.bio }}</textarea>
+<input type="text" name="experience" placeholder="Experience" value="{{ user.experience }}">
+<input type="text" name="location" placeholder="Location" value="{{ user.location }}">
+<input type="file" name="photo">
+<button type="submit">Update Profile</button>
+</form>
+
+{% if user.photo %}
+<img src="{{ url_for('static', filename='uploads/' ~ user.photo) }}" class="worker-photo">
+{% endif %}
+{% endblock %}
