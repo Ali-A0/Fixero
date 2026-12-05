@@ -141,13 +141,6 @@ The chatbot is scoped to Fixero topics (hiring workers, job requests, profiles, 
  
 ---
  
-## Screenshots
- 
-<!-- Add screenshots here, e.g. -->
-<!-- ![Dashboard](docs/dashboard.png) -->
- 
----
- 
 ## Roadmap
  
 - Move secrets to environment variables
