@@ -14,6 +14,7 @@
       {% if session.get('user_id') %}
         <a href="{{ url_for('dashboard') }}" class="{{ is_active('dashboard') }}">Dashboard</a>
         <a href="{{ url_for('job_requests') }}" class="{{ is_active('job_requests') }}">Jobs</a>
+        <a href="{{ url_for('chat_page') }}" class="{{ is_active('chat') }}">Chat</a>
       {% endif %}
     </div>
     <div class="right">
@@ -24,6 +25,7 @@
         <a href="{{ url_for('login') }}" class="{{ is_active('login') }}">Login</a>
         <a href="{{ url_for('signup') }}" class="{{ is_active('signup') }}">Signup</a>
       {% endif %}
+      
     </div>
   </div>
 

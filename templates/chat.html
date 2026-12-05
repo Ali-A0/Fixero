@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+{% block title %}Chat{% endblock %}
+
+{% block content %}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+  :root {
+    --chat-bg:        #0d0f14;
+    --panel-bg:       #13161e;
+    --bubble-user:    #2563eb;
+    --bubble-bot:     #1e2230;
+    --border:         #232738;
+    --accent:         #3b82f6;
+    --accent-glow:    rgba(59,130,246,0.25);
+    --text-primary:   #f0f2f8;
+    --text-muted:     #6b7280;
+    --text-time:      #4b5563;
+    --online:         #22c55e;
+    --danger:         #ef4444;
+    --radius-bubble:  18px;
+    --font-display:   'Syne', sans-serif;
+    --font-body:      'DM Sans', sans-serif;
+  }
+
+  body { background: var(--chat-bg) !important; overflow: hidden; }
+  .container { max-width: 100% !important; padding: 0 !important; }
+
+  /* Make navbar sticky */
+  .navbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+  }
+
+  .chat-shell {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 56px);
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 16px 16px;
+    font-family: var(--font-body);
+    overflow: hidden;
+  }
+
+  /* Header */
+  .chat-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 0 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .chat-avatar { position: relative; width: 46px; height: 46px; }
+  .chat-avatar img {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border);
+  }
+  .online-dot {
+    position: absolute; bottom: 1px; right: 1px;
+    width: 11px; height: 11px;
+    background: var(--online);
+    border-radius: 50%;
+    border: 2px solid var(--chat-bg);
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
+    50%      { box-shadow: 0 0 0 5px rgba(34,197,94,0); }
+  }
+  .chat-header-info h2 {
+    font-family: var(--font-display);
+    font-size: 1rem; font-weight: 700;
+    color: var(--text-primary);
+    margin: 0; letter-spacing: 0.02em;
+  }
+  .chat-header-info p { font-size: 0.75rem; color: var(--text-muted); margin: 2px 0 0; }
+  .chat-header-actions { margin-left: auto; }
+  .btn-reset {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    padding: 5px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .btn-reset:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Messages */
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Bubbles */
+  .msg-row {
+    display: flex; align-items: flex-end; gap: 8px;
+    animation: fadeUp 0.25s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .msg-row.user { flex-direction: row-reverse; }
+  .msg-row.bot  { flex-direction: row; }
+
+  .msg-avatar img {
+    width: 32px; height: 32px;
+    border-radius: 50%; object-fit: cover;
+    border: 1px solid var(--border); flex-shrink: 0;
+  }
+  .bubble {
+    max-width: 68%;
+    padding: 11px 15px;
+    border-radius: var(--radius-bubble);
+    font-size: 0.9rem; line-height: 1.6;
+    word-break: break-word; position: relative;
+  }
+  .msg-row.user .bubble {
+    background: var(--bubble-user); color: #fff;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 20px rgba(37,99,235,0.3);
+  }
+  .msg-row.bot .bubble {
+    background: var(--bubble-bot); color: var(--text-primary);
+    border-bottom-left-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .msg-time {
+    display: block; font-size: 0.65rem;
+    color: var(--text-time); margin-top: 5px; text-align: right;
+  }
+  .msg-row.bot .msg-time { text-align: left; }
+
+  /* Typing */
+  .typing-bubble { display: flex; align-items: center; gap: 5px; padding: 12px 16px; }
+  .typing-dot {
+    width: 7px; height: 7px;
+    background: var(--text-muted); border-radius: 50%;
+    animation: typing-bounce 1.2s infinite ease-in-out;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing-bounce {
+    0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+    30%          { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* Empty state */
+  .chat-empty {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 10px; color: var(--text-muted);
+    text-align: center; pointer-events: none; user-select: none;
+  }
+  .chat-empty-icon { font-size: 2.5rem; opacity: 0.3; }
+  .chat-empty h3 {
+    font-family: var(--font-display); font-size: 1rem;
+    font-weight: 600; color: var(--text-muted); margin: 0;
+  }
+  .chat-empty p { font-size: 0.8rem; margin: 0; opacity: 0.7; }
+
+  /* Input */
+  .chat-input-bar {
+    flex-shrink: 0; display: flex; align-items: center; gap: 10px;
+    background: var(--panel-bg); border: 1px solid var(--border);
+    border-radius: 28px; padding: 8px 8px 8px 20px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .chat-input-bar:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .chat-input-bar input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text-primary); font-family: var(--font-body);
+    font-size: 0.9rem; line-height: 1.5;
+  }
+  .chat-input-bar input::placeholder { color: var(--text-muted); }
+  .btn-send {
+    width: 40px; height: 40px; border-radius: 50%; border: none;
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 2px 10px rgba(59,130,246,0.4);
+  }
+  .btn-send:hover  { background: #1d4ed8; transform: scale(1.07); }
+  .btn-send:active { transform: scale(0.96); }
+  .btn-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Suggestions */
+  .suggestions {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 12px; flex-shrink: 0;
+  }
+  .suggestion-chip {
+    background: var(--panel-bg); border: 1px solid var(--border);
+    color: var(--text-muted); font-family: var(--font-body);
+    font-size: 0.75rem; padding: 5px 13px; border-radius: 20px;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .suggestion-chip:hover {
+    border-color: var(--accent); color: var(--accent);
+    background: var(--accent-glow);
+  }
+</style>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+<script>
+  // Profile image passed from Flask - fallback to a default avatar if not set
+  var USER_AVATAR = "{{ profile_img or url_for('static', filename='img/default_avatar.png') }}";
+</script>
+
+<div class="chat-shell">
+
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="chat-avatar">
+      <img src="https://i.ibb.co/fSNP7Rz/icons8-chatgpt-512.png" alt="Bot"/>
+      <span class="online-dot"></span>
+    </div>
+    <div class="chat-header-info">
+      <h2>Fixero Assistant</h2>
+      <p>Powered by Llama 3 &middot; Always online</p>
+    </div>
+    <div class="chat-header-actions">
+      <button class="btn-reset" id="resetBtn">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+          <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+        </svg>
+        New Chat
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-empty" id="emptyState">
+      <div class="chat-empty-icon">💬</div>
+      <h3>Start a conversation</h3>
+      <p>Ask me anything about workers, jobs, or anything else.</p>
+    </div>
+  </div>
+
+  <!-- Suggestion chips -->
+  <div class="suggestions" id="suggestions">
+    <button class="suggestion-chip">How do I hire a worker?</button>
+    <button class="suggestion-chip">What jobs are available?</button>
+    <button class="suggestion-chip">How does rating work?</button>
+    <button class="suggestion-chip">Tell me a fun fact</button>
+  </div>
+
+  <!-- Input -->
+  <form class="chat-input-bar" id="chatForm">
+    <input
+      type="text"
+      id="msgInput"
+      name="msg"
+      placeholder="Message Fixero Assistant..."
+      autocomplete="off"
+      required
+    />
+    <button type="submit" class="btn-send" id="sendBtn">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+      </svg>
+    </button>
+  </form>
+
+</div>
+
+<script>
+  const chatMessages = document.getElementById('chatMessages');
+  const chatForm     = document.getElementById('chatForm');
+  const msgInput     = document.getElementById('msgInput');
+  const sendBtn      = document.getElementById('sendBtn');
+
+  function getTime() {
+    const d = new Date();
+    return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function scrollDown() {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function hideEmpty() {
+    const e = document.getElementById('emptyState');
+    const s = document.getElementById('suggestions');
+    if (e) e.style.display = 'none';
+    if (s) s.style.display = 'none';
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function appendUserMsg(text) {
+    hideEmpty();
+    const row = document.createElement('div');
+    row.className = 'msg-row user';
+    row.innerHTML =
+      '<div class="bubble">' + escapeHtml(text) +
+        '<span class="msg-time">' + getTime() + '</span>' +
+      '</div>' +
+      '<div class="msg-avatar"><img src="' + USER_AVATAR + '" alt="You"/></div>';
+    chatMessages.appendChild(row);
+    scrollDown();
+  }
+
+  function appendBotMsg(html) {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    row.innerHTML =
+      '<div class="msg-avatar"><img src="https://i.ibb.co/fSNP7Rz/icons8-chatgpt-512.png" alt="Bot"/></div>' +
+      '<div class="bubble">' + html +
+        '<span class="msg-time">' + getTime() + '</span>' +
+      '</div>';
+    chatMessages.appendChild(row);
+    scrollDown();
+  }
+
+  function showTyping() {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    row.id = 'typingRow';
+    row.innerHTML =
+      '<div class="msg-avatar"><img src="https://i.ibb.co/fSNP7Rz/icons8-chatgpt-512.png" alt="Bot"/></div>' +
+      '<div class="bubble typing-bubble">' +
+        '<span class="typing-dot"></span>' +
+        '<span class="typing-dot"></span>' +
+        '<span class="typing-dot"></span>' +
+      '</div>';
+    chatMessages.appendChild(row);
+    scrollDown();
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('typingRow');
+    if (el) el.remove();
+  }
+
+  function setSending(on) {
+    sendBtn.disabled = on;
+    msgInput.disabled = on;
+  }
+
+  function sendMessage(text) {
+    if (!text.trim()) return;
+    appendUserMsg(text);
+    msgInput.value = '';
+    setSending(true);
+    showTyping();
+
+    $.ajax({
+      url: '/get',
+      type: 'POST',
+      data: { msg: text },
+      success: function(data) {
+        removeTyping();
+        appendBotMsg(escapeHtml(data));
+        setSending(false);
+        msgInput.focus();
+      },
+      error: function(xhr) {
+        removeTyping();
+        appendBotMsg('<span style="color:#ef4444">&#9888; ' + escapeHtml(xhr.responseText || 'Could not get a response.') + '</span>');
+        setSending(false);
+        msgInput.focus();
+      }
+    });
+  }
+
+  chatForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    sendMessage(msgInput.value.trim());
+  });
+
+  document.querySelectorAll('.suggestion-chip').forEach(function(chip) {
+    chip.addEventListener('click', function() {
+      sendMessage(chip.textContent.trim());
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function() {
+    $.ajax({
+      url: '/chat/reset',
+      type: 'POST',
+      success: function() {
+        chatMessages.innerHTML =
+          '<div class="chat-empty" id="emptyState">' +
+            '<div class="chat-empty-icon">💬</div>' +
+            '<h3>Start a conversation</h3>' +
+            '<p>Ask me anything about workers, jobs, or anything else.</p>' +
+          '</div>';
+        document.getElementById('suggestions').style.display = 'flex';
+        msgInput.focus();
+      }
+    });
+  });
+</script>
+
+{% endblock %}
